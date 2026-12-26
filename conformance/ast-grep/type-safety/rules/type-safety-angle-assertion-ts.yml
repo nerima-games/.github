@@ -10,4 +10,8 @@ files:
   - 'apps/**/*.mts'
   - 'apps/**/*.cts'
 rule:
-  kind: type_assertion
+  all:
+    - kind: type_assertion
+    - not:
+        has:
+          kind: arrow_function

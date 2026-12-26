@@ -19,6 +19,14 @@ run_case exact-match 0 'Type-safety baseline matches'
 run_case stale-baseline 1 'Stale type-safety baseline occurrence'
 run_case no-findings 0 'Type-safety baseline matches'
 
+status=0
+output=$(bash "$root/../run-in-consumer-devshell.sh" "$root/fixtures/new-finding" '' baseline.json 2>&1) || status=$?
+if [[ $status -ne 1 ]] || ! grep -Fq 'New type-safety occurrence' <<< "$output"; then
+  printf 'Type-safety input did not reject the new finding: status %s\n%s\n' "$status" "$output" >&2
+  exit 1
+fi
+printf 'Passed action with type-safety input and a new finding\n'
+
 output=$(bash "$scan" "$root/fixtures/new-finding" 2>&1)
 if ! grep -Fq 'Conformance scan passed with no findings.' <<< "$output"; then
   printf 'The default scan changed: %s\n' "$output" >&2
@@ -40,4 +48,7 @@ if [[ $status -ne 1 ]] || ! grep -Fq 'no-raw-exported-function-parameter' <<< "$
   exit 1
 fi
 printf 'Passed failing action without type-safety input and with inherited scan mode\n'
+
+bash "$root/test-input-wiring.sh"
+bash "$root/test-wiring-mutations.sh"
 
