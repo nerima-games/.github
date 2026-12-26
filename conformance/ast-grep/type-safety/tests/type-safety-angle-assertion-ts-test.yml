@@ -1,5 +1,9 @@
 id: type-safety-angle-assertion-ts
 valid:
-  - 'const runFramePresentation = <DebugOverlayFailure>(context: Context<DebugOverlayFailure>): Result<DebugOverlayFailure> => context'
+  - |
+    export const runFramePresentation = <DebugOverlayFailure>(
+      context: H5cFramePresentationContext<DebugOverlayFailure>,
+      frame: H5cFramePresentationInput,
+    ): Effect.Effect<void, FramePresentationFailure | DebugOverlayFailure> => Effect.gen(function* () {})
 invalid:
   - 'const value = <string>input'
