@@ -1,0 +1,9 @@
+id: type-safety-as-assertion-tsx
+snapshots:
+  ? |
+    const value = input as string
+  : labels:
+    - source: input as string
+      style: primary
+      start: 14
+      end: 29
