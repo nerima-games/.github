@@ -1,0 +1,15 @@
+id: type-safety-any-type-ts
+language: TypeScript
+severity: error
+message: Avoid unsafe type constructs.
+files:
+  - 'src/**/*.ts'
+  - 'apps/**/*.ts'
+  - 'src/**/*.mts'
+  - 'src/**/*.cts'
+  - 'apps/**/*.mts'
+  - 'apps/**/*.cts'
+rule:
+  all:
+    - kind: predefined_type
+    - regex: '^any$'

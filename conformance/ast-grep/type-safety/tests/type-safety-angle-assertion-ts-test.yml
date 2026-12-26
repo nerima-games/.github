@@ -1,0 +1,5 @@
+id: type-safety-angle-assertion-ts
+valid:
+  - 'const runFramePresentation = <DebugOverlayFailure>(context: Context<DebugOverlayFailure>): Result<DebugOverlayFailure> => context'
+invalid:
+  - 'const value = <string>input'

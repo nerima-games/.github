@@ -1,0 +1,11 @@
+id: type-safety-any-type-tsx
+language: Tsx
+severity: error
+message: Avoid unsafe type constructs.
+files:
+  - 'src/**/*.tsx'
+  - 'apps/**/*.tsx'
+rule:
+  all:
+    - kind: predefined_type
+    - regex: '^any$'

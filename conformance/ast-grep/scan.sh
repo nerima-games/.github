@@ -39,6 +39,13 @@ if [[ $mode != zero ]]; then
 fi
 
 action_root=${GITHUB_ACTION_PATH:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)}
+type_safety_scan=${TYPE_SAFETY_SCAN:-0}
+baseline_label=Public-api
+baseline_pack=public-api
+if [[ $type_safety_scan == 1 ]]; then
+  baseline_label=Type-safety
+  baseline_pack=type-safety
+fi
 temporary=$(mktemp "$consumer_root/.ast-grep-conformance.XXXXXX")
 config="$temporary.yml"
 scan_json=$(mktemp "${TMPDIR:-/tmp}/ast-grep-scan.XXXXXX")
@@ -60,9 +67,13 @@ yaml_quote() {
 }
 {
   printf 'ruleDirs:\n'
-  printf '  - %s\n' "$(yaml_quote "$action_root/core/rules")"
-  printf '  - %s\n' "$(yaml_quote "$action_root/effect3/rules")"
-  printf '  - %s\n' "$(yaml_quote "$action_root/public-api/rules")"
+  if [[ $type_safety_scan == 1 ]]; then
+    printf '  - %s\n' "$(yaml_quote "$action_root/type-safety/rules")"
+  else
+    printf '  - %s\n' "$(yaml_quote "$action_root/core/rules")"
+    printf '  - %s\n' "$(yaml_quote "$action_root/effect3/rules")"
+    printf '  - %s\n' "$(yaml_quote "$action_root/public-api/rules")"
+  fi
 } > "$config"
 
 rule_ids_json() {
@@ -75,6 +86,9 @@ rule_ids_json() {
 core_ids=$(rule_ids_json "$action_root/core/rules")
 effect3_ids=$(rule_ids_json "$action_root/effect3/rules")
 public_ids=$(rule_ids_json "$action_root/public-api/rules")
+if [[ $type_safety_scan == 1 ]]; then
+  public_ids=$(rule_ids_json "$action_root/type-safety/rules")
+fi
 
 scan_status=0
 if ast-grep scan --json --config "$config" "$consumer_root" > "$scan_json" 2> "$scan_stderr"; then
@@ -94,13 +108,13 @@ if ! jq -e 'type == "array" and all(.[]; (.ruleId | type) == "string" and (.file
 fi
 
 root_prefix="${consumer_root%/}/"
-jq --arg root_prefix "$root_prefix" --argjson core "$core_ids" --argjson effect3 "$effect3_ids" --argjson public "$public_ids" '
+jq --arg root_prefix "$root_prefix" --arg pack "$baseline_pack" --argjson core "$core_ids" --argjson effect3 "$effect3_ids" --argjson public "$public_ids" '
   map(
     . as $match
     | {
         ruleId: $match.ruleId,
         pack: (
-          if ($public | index($match.ruleId)) != null then "public-api"
+          if ($public | index($match.ruleId)) != null then $pack
           elif (($core + $effect3) | index($match.ruleId)) != null then "core/effect3"
           else "unclassified"
           end
@@ -118,12 +132,12 @@ if (( finding_count == 0 && scan_status != 0 || finding_count > 0 && scan_status
   exit 2
 fi
 
-jq -S '[.[] | select(.pack == "public-api") | {ruleId, file, text, count: 1}]
+jq -S --arg pack "$baseline_pack" '[.[] | select(.pack == $pack) | {ruleId, file, text, count: 1}]
   | group_by([.ruleId, .file, .text])
   | map({count: length, file: .[0].file, ruleId: .[0].ruleId, text: .[0].text})
   | sort_by([.ruleId, .file, .text])' "$findings" > "$current_public"
 
-strict_count=$(jq '[.[] | select(.pack != "public-api")] | length' "$findings")
+strict_count=$(jq --arg pack "$baseline_pack" '[.[] | select(.pack != $pack)] | length' "$findings")
 if (( strict_count > 0 )); then
   cat "$scan_stderr" >&2
   printf 'Core, effect3, and unclassified findings are not allowed, even with a public-api baseline:\n' >&2
@@ -160,7 +174,7 @@ validate_baseline_json() {
     and all(.[]; valid)
     and length == ([.[] | [.ruleId, .file, .text]] | unique | length)
   ' "$path" >/dev/null; then
-    printf 'Public-api baseline has an invalid JSON schema or duplicate tuple: %s\n' "$baseline_path" >&2
+    printf '%s baseline has an invalid JSON schema or duplicate tuple: %s\n' "$baseline_label" "$baseline_path" >&2
     return 2
   fi
 }
@@ -169,7 +183,7 @@ if [[ $mode == write ]]; then
   baseline_file="${consumer_root%/}/$baseline_path"
   if [[ -e $baseline_file || -L $baseline_file ]]; then
     if [[ ! -f $baseline_file ]]; then
-      printf 'Existing public-api baseline is not a regular file: %s\n' "$baseline_path" >&2
+      printf 'Existing %s baseline is not a regular file: %s\n' "${baseline_pack}" "$baseline_path" >&2
       exit 2
     fi
     validate_baseline_json "$baseline_file"
@@ -185,7 +199,7 @@ if [[ $mode == write ]]; then
     ' > "$diff_file"
     expansion_count=$(jq 'length' "$diff_file")
     if (( expansion_count > 0 )); then
-      printf 'Refusing to grow the existing public-api baseline; these occurrences exceed it:\n' >&2
+      printf 'Refusing to grow the existing %s baseline; these occurrences exceed it:\n' "$baseline_pack" >&2
       jq -r '.[] | "  ruleId=\(.ruleId), file=\(.file), text=\(.text | tojson), count=\(.count)"' "$diff_file" >&2
       exit 1
     fi
@@ -196,13 +210,13 @@ if [[ $mode == write ]]; then
   chmod 644 "$baseline_tmp"
   mv -f "$baseline_tmp" "$baseline_file"
   baseline_tmp=
-  printf 'Wrote public-api baseline with %s tuple(s) to %s.\n' "$(jq 'length' "$current_public")" "$baseline_path"
+  printf 'Wrote %s baseline with %s tuple(s) to %s.\n' "$baseline_pack" "$(jq 'length' "$current_public")" "$baseline_path"
   exit 0
 fi
 
 baseline_file="${consumer_root%/}/$baseline_path"
 if [[ ! -f $baseline_file ]]; then
-  printf 'Public-api baseline does not exist: %s\n' "$baseline_path" >&2
+  printf '%s baseline does not exist: %s\n' "$baseline_label" "$baseline_path" >&2
   exit 2
 fi
 validate_baseline_json "$baseline_file"
@@ -230,15 +244,15 @@ new_count=$(jq '.new | length' "$diff_file")
 stale_count=$(jq '.stale | length' "$diff_file")
 if (( new_count > 0 || stale_count > 0 )); then
   cat "$scan_stderr" >&2
-  printf 'Public-api baseline ratchet failed.\n' >&2
+  printf '%s baseline ratchet failed.\n' "$baseline_label" >&2
   if (( new_count > 0 )); then
-    printf 'New public-api occurrence(s) are not allowed; fix them before the baseline can shrink:\n' >&2
+    printf 'New %s occurrence(s) are not allowed; fix them before the baseline can shrink:\n' "$baseline_pack" >&2
     jq -r '.new[] | "  ruleId=\(.ruleId), file=\(.file), text=\(.text | tojson), count=\(.count)"' "$diff_file" >&2
   fi
   if (( stale_count > 0 )); then
-    printf 'Stale public-api baseline occurrence(s); remove these tuples from the baseline:\n' >&2
+    printf 'Stale %s baseline occurrence(s); remove these tuples from the baseline:\n' "$baseline_pack" >&2
     jq -r '.stale[] | "  remove from baseline: ruleId=\(.ruleId), file=\(.file), text=\(.text | tojson), count=\(.count)"' "$diff_file" >&2
   fi
   exit 1
 fi
-printf 'Public-api baseline matches the current findings.\n'
+printf '%s baseline matches the current findings.\n' "$baseline_label"

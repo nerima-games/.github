@@ -196,6 +196,16 @@ The baseline path is relative to the consumer repository. The action supplies `j
 
 ### Decisions
 
+To check type safety in `src/` and `apps/`, add `type-safety-baseline` to the action inputs. This optional input enables checks for type assertions other than `as const`, non-null assertions, and explicit `any`. The action compares findings against this separate baseline and fails for new or stale occurrences. Without the input, it does not load or run these rules.
+
+Generate the initial baseline from the consumer repository's Nix dev shell, then commit the file and pass its relative path as `type-safety-baseline`:
+
+```console
+$ TYPE_SAFETY_SCAN=1 bash ../.github/conformance/ast-grep/scan.sh --write-baseline .ast-grep/type-safety-baseline.json "$PWD"
+```
+
+To remove fixed findings, rerun the same command. It refuses to grow an existing baseline. The dev shell must provide `ast-grep` and `jq` for this command.
+
 The action provisions only `jq`, because it processes the scanner's JSON output. It leaves `ast-grep` in the consumer dev shell so each consumer keeps its chosen version. A consumer without `ast-grep` fails during `nix develop`; the action does not silently substitute another version.
 
 W4-R16 is the policy decision to keep every shared rule enabled while consumers record existing public API findings during migration. The shared scan on mc-render PR #48 reported 573 findings, including 536 findings where exported signatures exposed raw TypeScript types such as `string` and `number`. Converting those types in the mc-render 0.9.0 release would delay mx-ui and the next rollout wave. The published kernel, sim, and worldgen packages had not yet been scanned, so their finding counts were unknown. The ruling schedules a cross-repository cleanup wave before the next rollout wave. Every baseline must be empty before the W6 rollout; W6-6 is its final verification gate. The action enforces the per-run ratchet, while the rollout gate checks the deadline.

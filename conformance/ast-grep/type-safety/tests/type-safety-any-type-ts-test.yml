@@ -1,0 +1,5 @@
+id: type-safety-any-type-ts
+valid:
+  - 'let value: unknown'
+invalid:
+  - 'let value: any'

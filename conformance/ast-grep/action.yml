@@ -2,6 +2,9 @@ name: Check org ast-grep conformance
 description: Test and scan the repository with the nerima-games shared ast-grep rules.
 
 inputs:
+  type-safety-baseline:
+    description: Consumer-repository-relative path to the type-safety baseline JSON file.
+    required: false
   public-api-baseline:
     description: Consumer-repository-relative path to the public-api baseline JSON file.
     required: false
@@ -13,6 +16,7 @@ runs:
       shell: bash
       env:
         PUBLIC_API_BASELINE: ${{ inputs.public-api-baseline }}
+        TYPE_SAFETY_BASELINE: ${{ inputs.type-safety-baseline }}
       run: |
         nix shell github:NixOS/nixpkgs/624af665418d3c65d544145b4d34ad696439570e#jq \
           --command bash "$GITHUB_ACTION_PATH/run-consumer.sh"

@@ -1,0 +1,5 @@
+id: type-safety-non-null-ts
+valid:
+  - 'const value = input'
+invalid:
+  - 'const value = input!'

@@ -1,0 +1,13 @@
+id: type-safety-angle-assertion-ts
+language: TypeScript
+severity: error
+message: Avoid unsafe type constructs.
+files:
+  - 'src/**/*.ts'
+  - 'apps/**/*.ts'
+  - 'src/**/*.mts'
+  - 'src/**/*.cts'
+  - 'apps/**/*.mts'
+  - 'apps/**/*.cts'
+rule:
+  kind: type_assertion
