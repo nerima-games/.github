@@ -1,0 +1,8 @@
+id: type-safety-any-type-ts
+snapshots:
+  ? 'let value: any'
+  : labels:
+    - source: any
+      style: primary
+      start: 11
+      end: 14

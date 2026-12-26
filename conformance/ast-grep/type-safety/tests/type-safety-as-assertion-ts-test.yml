@@ -1,0 +1,5 @@
+id: type-safety-as-assertion-ts
+valid:
+  - 'const value = input as const'
+invalid:
+  - 'const value = input as string'

@@ -1,0 +1,8 @@
+id: type-safety-non-null-tsx
+snapshots:
+  ? 'const value = input!'
+  : labels:
+    - source: input!
+      style: primary
+      start: 14
+      end: 20

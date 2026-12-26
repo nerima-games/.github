@@ -194,6 +194,16 @@ Consumer repositories can run the shared rules through the composite action in `
 
 The baseline path is relative to the consumer repository. The action supplies `jq` from a pinned Nixpkgs revision before entering the consumer's `nix develop`, so consumers do not need to add `jq` to their dev shell. The consumer dev shell must provide `ast-grep`; the action uses the consumer's selected version and fails if it is missing. The shared flake template includes both tools. Without this input, the action requires zero findings from all three rule packs. With it, `core` and `effect3` still require zero findings, while the `public-api` rules use a ratchet: CI fails when a scan finds a violation missing from the baseline or when a baseline count is higher than the current matches. If only some duplicate matches are fixed, reduce that tuple's count. If all matches are fixed, remove the tuple. Rerun the baseline generator below to update counts and remove empty tuples, then commit the smaller file.
 
+To check type safety in `src/` and `apps/`, add `type-safety-baseline` to the action inputs. This optional input enables checks for type assertions other than `as const`, non-null assertions, and explicit `any`. The action compares findings against this separate baseline and fails for new or stale occurrences. Without the input, it does not load or run these rules.
+
+Check out the shared `.github` repository at `../.github`. Generate the initial baseline from the consumer repository's Nix dev shell, then commit the file and pass its relative path as `type-safety-baseline`:
+
+```console
+$ TYPE_SAFETY_SCAN=1 bash ../.github/conformance/ast-grep/scan.sh --write-baseline .ast-grep/type-safety-baseline.json "$PWD"
+```
+
+To remove fixed findings, rerun the same command. It refuses to grow an existing baseline. The dev shell must provide `ast-grep` and `jq` for this command.
+
 ### Decisions
 
 The action provisions only `jq`, because it processes the scanner's JSON output. It leaves `ast-grep` in the consumer dev shell so each consumer keeps its chosen version. A consumer without `ast-grep` fails during `nix develop`; the action does not silently substitute another version.

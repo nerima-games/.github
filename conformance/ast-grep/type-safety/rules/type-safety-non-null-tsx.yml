@@ -1,0 +1,9 @@
+id: type-safety-non-null-tsx
+language: Tsx
+severity: error
+message: Avoid unsafe type constructs.
+files:
+  - 'src/**/*.tsx'
+  - 'apps/**/*.tsx'
+rule:
+  kind: non_null_expression

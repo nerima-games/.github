@@ -1,0 +1,12 @@
+id: type-safety-as-assertion-tsx
+language: Tsx
+severity: error
+message: Avoid unsafe type constructs.
+files:
+  - 'src/**/*.tsx'
+  - 'apps/**/*.tsx'
+rule:
+  all:
+    - kind: as_expression
+    - not:
+        pattern: $VALUE as const

@@ -1,0 +1,12 @@
+id: type-safety-angle-assertion-ts
+valid:
+  - |
+    type D = import('./m').S['d']
+    export const f = <E>(x: E): void => g()
+  - |
+    export const runFramePresentation = <DebugOverlayFailure>(
+      context: H5cFramePresentationContext<DebugOverlayFailure>,
+      frame: H5cFramePresentationInput,
+    ): Effect.Effect<void, FramePresentationFailure | DebugOverlayFailure> => Effect.gen(function* () {})
+invalid:
+  - 'const value = <string>input'

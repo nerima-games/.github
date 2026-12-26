@@ -1,0 +1,8 @@
+id: type-safety-angle-assertion-ts
+snapshots:
+  ? 'const value = <string>input'
+  : labels:
+    - source: <string>input
+      style: primary
+      start: 14
+      end: 27
