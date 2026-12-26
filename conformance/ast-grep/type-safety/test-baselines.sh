@@ -26,3 +26,18 @@ if ! grep -Fq 'Conformance scan passed with no findings.' <<< "$output"; then
 fi
 printf 'Passed default scan without type-safety input\n'
 
+output=$(TYPE_SAFETY_SCAN=1 bash "$root/../run-in-consumer-devshell.sh" "$root/fixtures/new-finding" 2>&1)
+if ! grep -Fq 'Conformance scan passed with no findings.' <<< "$output" || grep -Fq 'Type-safety baseline' <<< "$output"; then
+  printf 'Inherited scan mode changed the action without its input: %s\n' "$output" >&2
+  exit 1
+fi
+printf 'Passed action without type-safety input and with inherited scan mode\n'
+
+status=0
+output=$(TYPE_SAFETY_SCAN=1 bash "$root/../run-in-consumer-devshell.sh" "$root/../baseline-fixtures/new-finding/project" 2>&1) || status=$?
+if [[ $status -ne 1 ]] || ! grep -Fq 'no-raw-exported-function-parameter' <<< "$output"; then
+  printf 'Inherited scan mode changed a failing default scan: status %s\n%s\n' "$status" "$output" >&2
+  exit 1
+fi
+printf 'Passed failing action without type-safety input and with inherited scan mode\n'
+

@@ -13,7 +13,7 @@ type_safety_baseline=${3:-}
 
 cd -- "$consumer_root"
 ast-grep test --config "$action_root/sgconfig.yml"
-bash "$action_root/scan.sh" "$consumer_root" "$baseline"
+TYPE_SAFETY_SCAN=0 bash "$action_root/scan.sh" "$consumer_root" "$baseline"
 if [[ -n $type_safety_baseline ]]; then
   ast-grep test --config "$action_root/type-safety/sgconfig.yml"
   TYPE_SAFETY_SCAN=1 bash "$action_root/scan.sh" "$consumer_root" "$type_safety_baseline"
