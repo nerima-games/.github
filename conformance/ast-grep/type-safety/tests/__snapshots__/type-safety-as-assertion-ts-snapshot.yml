@@ -1,7 +1,6 @@
 id: type-safety-as-assertion-ts
 snapshots:
-  ? |
-    const value = input as string
+  ? 'const value = input as string'
   : labels:
     - source: input as string
       style: primary

@@ -1,7 +1,6 @@
 id: type-safety-any-type-ts
 snapshots:
-  ? |
-    let value: any
+  ? 'let value: any'
   : labels:
     - source: any
       style: primary

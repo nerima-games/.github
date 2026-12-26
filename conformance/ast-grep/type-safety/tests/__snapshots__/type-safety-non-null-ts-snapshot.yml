@@ -1,7 +1,6 @@
 id: type-safety-non-null-ts
 snapshots:
-  ? |
-    const value = input!
+  ? 'const value = input!'
   : labels:
     - source: input!
       style: primary
