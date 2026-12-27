@@ -108,7 +108,7 @@ if [[ $type_safety_scan == 1 ]]; then
         map(select(
           (.text | select(contains("ast-grep-ignore")) | sub("^[\\s\\S]*?ast-grep-ignore"; "")) as $tail
           | ($tail | contains(":") | not)
-            or (($tail | sub("^[^:]*:"; "") | split(",") | map(sub("^[[:space:]]+"; "") | split(" ")[0])) as $names
+            or (($tail | sub("^[^:]*:"; "") | split(",") | map(sub("^[[:space:]]+"; "") | sub("[[:space:]][\\s\\S]*$"; ""))) as $names
               | any($ids[]; . as $id | $names | index($id) != null))
         ))
       ' "$scan_json" > "$findings"
