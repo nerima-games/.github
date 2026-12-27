@@ -106,9 +106,9 @@ if [[ $type_safety_scan == 1 ]]; then
       fi
       jq --argjson ids "$public_ids" '
         map(select(
-          (.text | sub("^[^A-Za-z]*"; "") | select(startswith("ast-grep-ignore")) | ltrimstr("ast-grep-ignore")) as $tail
-          | ($tail | startswith(":") | not)
-            or (($tail | ltrimstr(":") | sub("\\*/$"; "") | split(",") | map(gsub("^[[:space:]]+|[[:space:]]+$"; ""))) as $names
+          (.text | select(contains("ast-grep-ignore")) | sub("^[\\s\\S]*?ast-grep-ignore"; "")) as $tail
+          | ($tail | contains(":") | not)
+            or (($tail | sub("^[^:]*:"; "") | split(",") | map(sub("^[[:space:]]+"; "") | split(" ")[0])) as $names
               | any($ids[]; . as $id | $names | index($id) != null))
         ))
       ' "$scan_json" > "$findings"

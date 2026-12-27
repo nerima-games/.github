@@ -2,7 +2,13 @@ id: type-safety-non-null-ts
 valid:
   - 'const value = input'
   - 'let value: number'
+  - 'class Example { ok?: string; n = !flag }'
 invalid:
   - 'const value = input!'
   - 'let value!: number'
   - 'let first: number, value!: string'
+  - 'class Example { field!: string }'
+  - 'class Example { public readonly field!: string }'
+  - 'class Example { static field!: string }'
+  - 'class Example { #field!: string }'
+  - 'class Example { accessor field!: string }'
