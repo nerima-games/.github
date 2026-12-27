@@ -18,6 +18,12 @@ run_case new-finding 1 'New type-safety occurrence'
 run_case exact-match 0 'Type-safety baseline matches'
 run_case stale-baseline 1 'Stale type-safety baseline occurrence'
 run_case no-findings 0 'Type-safety baseline matches'
+run_case suppressed-all 1 'Type-safety suppression directive'
+run_case suppressed-specific 1 'Type-safety suppression directive'
+run_case suppressed-mts 1 'Type-safety suppression directive'
+run_case definite-assignment 1 'New type-safety occurrence'
+run_case unrelated-suppression 0 'Type-safety baseline matches'
+run_case unrelated-suppression-with-finding 1 'New type-safety occurrence'
 
 status=0
 output=$(bash "$root/../run-in-consumer-devshell.sh" "$root/fixtures/new-finding" '' baseline.json 2>&1) || status=$?

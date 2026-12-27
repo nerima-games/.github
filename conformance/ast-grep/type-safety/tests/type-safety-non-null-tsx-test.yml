@@ -1,5 +1,8 @@
 id: type-safety-non-null-tsx
 valid:
   - 'const value = input'
+  - 'let value: number'
 invalid:
   - 'const value = input!'
+  - 'let value!: number'
+  - 'let first: number, value!: string'

@@ -6,3 +6,15 @@ snapshots:
       style: primary
       start: 14
       end: 20
+  ? 'let value!: number'
+  : labels:
+    - source: 'value!: number'
+      style: primary
+      start: 4
+      end: 18
+  ? 'let first: number, value!: string'
+  : labels:
+    - source: 'value!: string'
+      style: primary
+      start: 19
+      end: 33
