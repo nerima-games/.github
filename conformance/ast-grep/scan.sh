@@ -90,6 +90,37 @@ if [[ $type_safety_scan == 1 ]]; then
   public_ids=$(rule_ids_json "$action_root/type-safety/rules")
 fi
 
+if [[ $type_safety_scan == 1 ]]; then
+  roots=()
+  for root in src apps; do
+    [[ ! -d $consumer_root/$root ]] || roots+=("$root")
+  done
+  if (( ${#roots[@]} > 0 )); then
+    for language in typescript tsx; do
+      comment_status=0
+      (cd -- "$consumer_root" && ast-grep run --kind comment --lang "$language" --json "${roots[@]}") > "$scan_json" 2> "$scan_stderr" || comment_status=$?
+      if (( comment_status > 1 )) || ! jq -e 'type == "array" and all(.[]; (.text | type) == "string" and (.file | type) == "string")' "$scan_json" >/dev/null; then
+        cat "$scan_stderr" >&2
+        printf 'Failed to inspect type-safety suppression directives.\n' >&2
+        exit 2
+      fi
+      jq --argjson ids "$public_ids" '
+        map(select(
+          (.text | select(contains("ast-grep-ignore")) | sub("^[\\s\\S]*?ast-grep-ignore"; "")) as $tail
+          | ($tail | contains(":") | not)
+            or (($tail | sub("^[^:]*:"; "") | split(",") | map(sub("^[[:space:]]+"; "") | sub("[[:space:]][\\s\\S]*$"; ""))) as $names
+              | any($ids[]; . as $id | $names | index($id) != null))
+        ))
+      ' "$scan_json" > "$findings"
+      if (( $(jq 'length' "$findings") > 0 )); then
+        printf 'Type-safety suppression directive is not permitted:\n' >&2
+        jq -r '.[] | "  \(.file):\(.range.start.line + 1)"' "$findings" >&2
+        exit 1
+      fi
+    done
+  fi
+fi
+
 scan_status=0
 if ast-grep scan --json --config "$config" "$consumer_root" > "$scan_json" 2> "$scan_stderr"; then
   scan_status=0
@@ -105,6 +136,10 @@ if ! jq -e 'type == "array" and all(.[]; (.ruleId | type) == "string" and (.file
   cat "$scan_stderr" >&2
   printf 'ast-grep scan did not return the expected JSON findings array.\n' >&2
   exit 2
+fi
+if [[ $type_safety_scan == 1 ]]; then
+  jq 'map(select(.ruleId != "unused-suppression" or .severity != "hint"))' "$scan_json" > "$findings"
+  mv "$findings" "$scan_json"
 fi
 
 root_prefix="${consumer_root%/}/"

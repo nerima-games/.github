@@ -6,4 +6,11 @@ files:
   - 'src/**/*.tsx'
   - 'apps/**/*.tsx'
 rule:
-  kind: non_null_expression
+  any:
+    - kind: non_null_expression
+    - kind: public_field_definition
+      has:
+        regex: '^!$'
+    - pattern:
+        context: 'let $NAME!: $TYPE'
+        selector: variable_declarator
